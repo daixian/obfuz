@@ -5,7 +5,7 @@
   "description": "Obfuz is an open-source Unity code obfuscation tool designed to provide Unity developers with a powerful, secure, and user-friendly code protection solution.",
   "category": "Scripting",
   "dependencies": {
-    "com.code-philosophy.zlua": "1.0.0"
+    "com.code-philosophy.zlua": "1.2.0"
   },
   "documentationUrl": "https://www.obfuz.com",
   "changelogUrl": "https://github.com/focus-creative-games/obfuz/commits/main/",
