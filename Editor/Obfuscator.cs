@@ -29,6 +29,7 @@ using Obfuz.Unity;
 using Obfuz.Utils;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using UnityEngine;
@@ -351,7 +352,7 @@ namespace Obfuz
                     {
                         throw new NotSupportedException($"Type '{type.FullName}' in assembly '{mod.Assembly.Name}' has an unsupported name '{typeName}': type names must not contain '/' or '.'.");
                     }
-                    if (type.IsNested && !string.IsNullOrEmpty(typeNamespace))
+                    if (type.IsNested && !string.IsNullOrEmpty(typeNamespace) && !IsEntitiesRegistryConstantData(type, typeNamespace, typeName))
                     {
                         throw new NotSupportedException($"Nested type '{type.FullName}' in assembly '{mod.Assembly.Name}' has a non-empty namespace '{typeNamespace}'. Nested types with their own namespaces are not supported because they are incompatible with IL2CPP.");
                     }
@@ -362,6 +363,22 @@ namespace Obfuz
                 }
                 allObfuscationRelativeModules.Add(mod);
             }
+        }
+
+        /// <summary>识别 Entities 静态注册表中用于保存 RVA 常量的嵌套值类型。</summary>
+        private static bool IsEntitiesRegistryConstantData(TypeDef type, string typeNamespace, string typeName)
+        {
+            const string registryNamespace = "Unity.Entities.CodeGeneratedRegistry";
+            const string dataPrefix = "ConstantData";
+
+            // Entities 的 IL 后处理器会把注册表的命名空间复制到这些常量存储类型上。
+            return typeNamespace == registryNamespace
+                && type.DeclaringType.FullName == registryNamespace + ".AssemblyTypeRegistry"
+                && type.IsNestedPublic
+                && type.IsExplicitLayout
+                && type.IsValueType
+                && typeName.StartsWith(dataPrefix, StringComparison.Ordinal)
+                && int.TryParse(typeName.Substring(dataPrefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out _);
         }
 
         private void WriteAssemblies()
